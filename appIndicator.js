@@ -1488,7 +1488,13 @@ class AppIndicatorsIconActor extends St.Icon {
         const commonArgs = [theme, iconType, iconSize];
 
         if (this._customIcons.size) {
-            let customIcon = this._customIcons.get(iconType);
+            // Custom icons ignore the application pixmaps, so a badge drawn by
+            // the application would be lost: use the custom attention icon instead.
+            const unreadIconType = iconType === SNIconType.NORMAL &&
+                this._customIcons.get(SNIconType.ATTENTION) &&
+                PixmapsUtils.hasCornerBadge(pixmap)
+                ? SNIconType.ATTENTION : iconType;
+            let customIcon = this._customIcons.get(unreadIconType);
             if (!await this._createAndSetIcon(customIcon, null, ...commonArgs)) {
                 if (iconType !== SNIconType.OVERLAY) {
                     customIcon = this._customIcons.get(SNIconType.NORMAL);

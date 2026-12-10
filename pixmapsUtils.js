@@ -66,3 +66,36 @@ export function getBestPixmap(pixmapsVariant, preferredSize) {
 
     return {pixmapVariant, width, height, rowStride};
 }
+
+// Detects a notification badge drawn by the application in the top-right corner
+// of the icon (round icons leave that corner transparent when there is no badge).
+export function hasCornerBadge(pixmapsVariant) {
+    if (!pixmapsVariant || !pixmapsVariant.n_children())
+        return false;
+
+    let best = null;
+    for (let i = 0; i < pixmapsVariant.n_children(); ++i) {
+        const variant = pixmapsVariant.get_child_value(i);
+        const width = variant.get_child_value(0).unpack();
+        const height = variant.get_child_value(1).unpack();
+        if (!best || width * height > best.width * best.height)
+            best = {variant, width, height};
+    }
+
+    const {width, height} = best;
+    const data = best.variant.get_child_value(2).get_data_as_bytes().toArray();
+    const x0 = Math.floor(width * 0.8);
+    const y1 = Math.ceil(height * 0.2);
+    let opaque = 0;
+    let total = 0;
+
+    for (let y = 0; y < y1; ++y) {
+        for (let x = x0; x < width; ++x) {
+            total++;
+            if (data[(y * width + x) * 4] > 128)
+                opaque++;
+        }
+    }
+
+    return total > 0 && opaque / total > 0.3;
+}
